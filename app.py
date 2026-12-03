@@ -67,6 +67,7 @@ def _parse_servers(page: str) -> list[dict]:
         ping_match = re.search(r"Ping\s*:\s*(\d+)\s*ms", quality, re.I)
         speed_match = re.search(r"([\d,.]+)\s*Mbps", quality, re.I)
         sessions_match = re.search(r"(\d+)\s*会话", sessions_text)
+        uptime_match = re.search(r"(\d+)\s*天", sessions_text)
         try:
             speed = float(speed_match.group(1).replace(",", "")) if speed_match else 0.0
         except ValueError:
@@ -77,13 +78,20 @@ def _parse_servers(page: str) -> list[dict]:
             "ping": int(ping_match.group(1)) if ping_match else 0,
             "speed": speed,
             "sessions": int(sessions_match.group(1)) if sessions_match else 0,
+            "uptimeDays": int(uptime_match.group(1)) if uptime_match else None,
+            "sourceRank": len(servers) + 1,
             "l2tpIpsec": True,
         })
-        if len(servers) == 15:
-            break
+
     if not servers:
         raise RuntimeError("No VPN Gate L2TP/IPsec servers parsed")
-    return servers
+    # Servers with a known uptime are ordered from shortest to longest; missing values go last.
+    servers.sort(key=lambda server: (
+        server["uptimeDays"] is None,
+        server["uptimeDays"] if server["uptimeDays"] is not None else 0,
+        server["sourceRank"],
+    ))
+    return servers[:15]
 
 
 def _fallback() -> dict:
