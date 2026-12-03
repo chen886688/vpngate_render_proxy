@@ -85,12 +85,8 @@ def _parse_servers(page: str) -> list[dict]:
 
     if not servers:
         raise RuntimeError("No VPN Gate L2TP/IPsec servers parsed")
-    # Servers with a known uptime are ordered from shortest to longest; missing values go last.
-    servers.sort(key=lambda server: (
-        server["uptimeDays"] is None,
-        server["uptimeDays"] if server["uptimeDays"] is not None else 0,
-        server["sourceRank"],
-    ))
+    # Pick the 15 highest-throughput eligible relays; preserve source order for ties.
+    servers.sort(key=lambda server: (-server["speed"], server["sourceRank"]))
     return servers[:15]
 
 
@@ -99,9 +95,11 @@ def _fallback() -> dict:
         obj = json.loads(FALLBACK_FILE.read_text(encoding="utf-8"))
         servers = obj.get("servers", [])
         if servers:
+            servers = sorted(servers, key=lambda server: (-float(server.get("speed", 0) or 0), int(server.get("sourceRank", 0) or 0)))[:15]
             return {
                 "source": SOURCE_URL,
                 "updatedAtUtc": obj.get("updatedAtUtc", ""),
+                "sortOrder": obj.get("sortOrder", "speed-desc"),
                 "servers": servers[:15],
                 "sourceStatus": "stale-fallback",
             }
@@ -157,6 +155,7 @@ def servers():
             fresh = {
                 "source": SOURCE_URL,
                 "updatedAtUtc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "sortOrder": "speed-desc",
                 "servers": _parse_servers(_fetch_page()),
                 "sourceStatus": "live",
             }

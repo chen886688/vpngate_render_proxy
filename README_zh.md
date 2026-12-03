@@ -1,6 +1,6 @@
 # VPN Gate Render 转发接口（测试版）
 
-本服务只从官方地址 `https://www.vpngate.net/cn/` 抓取 VPN Gate 列表，不接受任意 URL 参数，因此不是开放代理。抓取所有可解析的 L2TP/IPsec 节点后，按官方运行天数从少到多排序并返回前 15 条；未知天数排在已知天数后。JSON 同时提供 `uptimeDays` 和源列表位置 `sourceRank`。`/servers` 返回 JSON，`/servers?refresh=1` 尝试立即刷新（强制刷新至少间隔 30 秒）。失败时会返回最近一次成功结果或随项目附带的 `servers.json` 备用列表，并以 `sourceStatus` 标记数据状态。
+本服务只从官方地址 `https://www.vpngate.net/cn/` 抓取 VPN Gate 列表，不接受任意 URL 参数，因此不是开放代理。抓取所有可解析的 L2TP/IPsec 节点后，按速度从高到低排序并返回前 15 条；速度相同则保持 VPN Gate 源列表顺序。JSON 提供 `sortOrder: speed-desc` 标记，同时包含速度、运行天数 `uptimeDays` 和源列表位置 `sourceRank`。`/servers` 返回 JSON，`/servers?refresh=1` 尝试立即刷新（强制刷新至少间隔 30 秒）。失败时会返回最近一次成功结果或随项目附带的 `servers.json` 备用列表，并以 `sourceStatus` 标记数据状态。
 
 ## Render 部署
 
